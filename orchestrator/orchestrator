@@ -1,0 +1,23 @@
+import redis
+import json
+
+def create_task():
+    print("=== ОРКЕСТРАТОР: Створюю нове завдання ===")
+
+    # Дані для нашого першого завдання
+    task_data = {
+        "taskId": "task_001",
+        "raw_text": "Робимо антену 835. Беремо профіль 881 і ріжемо два куска по 545мм та один 150мм.",
+        "image_path": "data/test_image.jpg"
+    }
+
+    # Підключаємось до нашої "дошки замовлень" (Redis)
+    r = redis.Redis(decode_responses=True)
+
+    # Кладемо завдання у першу чергу 'text_processing_queue'
+    r.lpush('text_processing_queue', json.dumps(task_data))
+
+    print(f"Завдання {task_data['taskId']} відправлено на обробку в Ядро 1.")
+
+if __name__ == "__main__":
+    create_task()

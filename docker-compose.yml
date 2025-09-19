@@ -1,0 +1,39 @@
+# version: '3.8' # Цей рядок можна видалити, щоб не було попередження
+services:
+  redis:
+    image: "redis:alpine"
+    ports:
+      - "6379:6379"
+
+  core1_worker:
+    build: .
+    command: python3 core_1_text/run_core_1_worker.py
+    volumes:
+      - .:/app
+    # НОВИЙ РЯДОК: Вказуємо шлях до всіх наших файлів
+    environment:
+      - PYTHONPATH=/app
+    depends_on:
+      - redis
+
+  core4_validator:
+    build: .
+    command: python3 core_4_validator/run_core_4_worker.py
+    volumes:
+      - .:/app
+    # НОВИЙ РЯДОК: Вказуємо шлях до всіх наших файлів
+    environment:
+      - PYTHONPATH=/app
+    depends_on:
+      - redis
+
+  core3_formatter:
+    build: .
+    command: python3 core_3_formatter/run_core_3_worker.py
+    volumes:
+      - .:/app
+    # НОВИЙ РЯДОК: Вказуємо шлях до всіх наших файлів
+    environment:
+      - PYTHONPATH=/app
+    depends_on:
+      - redis

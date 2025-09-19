@@ -1,0 +1,21 @@
+import redis
+import json
+from validate_data import validate_data
+
+print("--- Воркер Ядра 4 (Валідатор) запущено, чекаю на завдання... ---")
+r = redis.Redis(decode_responses=True)
+
+while True:
+    task_json = r.brpop('validation_queue')[1]
+    task_data = json.loads(task_json)
+
+    print(f"Ядро 4: Отримав завдання {task_data['taskId']} на валідацію.")
+
+    is_valid, comments = validate_data(task_data) # Викликаємо нашу стару функцію
+
+    if is_valid:
+        print(f"Ядро 4: Валідація для {task_data['taskId']} успішна. Відправляю на форматування.")
+        r.lpush('formatting_queue', json.dumps(task_data))
+    else:
+        print(f"Ядро 4: Валідація для {task_data['taskId']} провалена. Коментар: {comments}")
+        # В майбутньому можна класти в чергу помилок

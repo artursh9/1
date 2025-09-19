@@ -1,0 +1,24 @@
+import redis
+import json
+from process_text import process_text # Імпортуємо нашу стару функцію
+
+print("--- Воркер Ядра 1 (Текст) запущено, чекаю на завдання... ---")
+r = redis.Redis(decode_responses=True)
+
+while True:
+    # Чекаємо на завдання в нашій черзі
+    task_json = r.brpop('text_processing_queue')[1]
+    task_data = json.loads(task_json)
+
+    print(f"Ядро 1: Отримав завдання {task_data['taskId']}")
+
+    # Виконуємо основну роботу
+    processed_json = process_text(task_data['raw_text']) # Викликаємо стару функцію
+
+    # Додаємо назад шлях до зображення
+    processed_json['image_path'] = task_data['image_path']
+    processed_json['taskId'] = task_data['taskId']
+
+    # Кладемо результат в наступну чергу для валідації
+    r.lpush('validation_queue', json.dumps(processed_json))
+    print(f"Ядро 1: Завдання {task_data['taskId']} оброблено, відправлено на валідацію.")

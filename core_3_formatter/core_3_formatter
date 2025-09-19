@@ -1,0 +1,14 @@
+import redis
+import json
+from format_document import format_document
+
+print("--- Воркер Ядра 3 (Форматувальник) запущено, чекаю на завдання... ---")
+r = redis.Redis(decode_responses=True)
+
+while True:
+    task_json = r.brpop('formatting_queue')[1]
+    task_data = json.loads(task_json)
+
+    print(f"Ядро 3: Отримав завдання {task_data['taskId']} на форматування.")
+    format_document(task_data) # Викликаємо стару функцію
+    print(f"Ядро 3: Фінальний документ для {task_data['taskId']} створено.")
