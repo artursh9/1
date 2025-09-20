@@ -1,14 +1,45 @@
-import redis
 import json
-from format_document import format_document
+import os
+from docx import Document
+from docx.shared import Inches
 
-print("--- Воркер Ядра 3 (Форматувальник) запущено, чекаю на завдання... ---")
-r = redis.Redis(decode_responses=True)
-
-while True:
-    task_json = r.brpop('formatting_queue')[1]
-    task_data = json.loads(task_json)
-
-    print(f"Ядро 3: Отримав завдання {task_data['taskId']} на форматування.")
-    format_document(task_data) # Викликаємо стару функцію
-    print(f"Ядро 3: Фінальний документ для {task_data['taskId']} створено.")
+def format_document(data):
+    task_id = data.get('taskId', 'unknown_task')
+    output_docx_path = f"data/final_document_{task_id}.docx"
+    print(f"--- Ядро 3: Створюю документ {output_docx_path} ---")
+    
+    document = Document()
+    document.add_heading(data.get("documentTitle", "Без назви"), level=0)
+    
+    # Додаємо аналіз зображення, якщо є
+    if data.get('image_analysis'):
+        image_analysis = data['image_analysis']
+        
+        # OCR текст з зображення
+        if image_analysis.get('extractedData', {}).get('text'):
+            document.add_heading("Текст з зображення", level=1)
+            document.add_paragraph(image_analysis['extractedData']['text'])
+        
+        # Семантичний опис
+        if image_analysis.get('semanticDescription'):
+            document.add_heading("Аналіз зображення", level=1)
+            document.add_paragraph(image_analysis['semanticDescription'])
+        
+        # Вставляємо саме зображення
+        if data.get('image_path') and os.path.exists(data['image_path']):
+            try:
+                document.add_heading("Зображення процесу", level=1)
+                document.add_picture(data['image_path'], width=Inches(4.0))
+                document.add_paragraph("")  # Порожній рядок після зображення
+            except Exception as e:
+                print(f"Помилка вставки зображення: {e}")
+    
+    # Додаємо основний контент
+    for section in data.get("content", []):
+        document.add_heading(section.get("title", ""), level=1)
+        for child in section.get("children", []):
+            if child.get("type") == "paragraph":
+                document.add_paragraph(child.get("text", ""))
+    
+    document.save(output_docx_path)
+    print(f"Word-документ успішно створено: {output_docx_path}")

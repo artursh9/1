@@ -30,11 +30,13 @@ while True:
         log.info(f"Отримав завдання {task_id}")
         processed_json = process_text(task_data['raw_text']) 
         
-        result_data = processed_json
-        result_data['image_path'] = task_data.get('image_path')
-        result_data['taskId'] = task_id
+        # Додаємо метадані та зображення
+        processed_json['metadata'] = task_data.get('metadata', {})
+        processed_json['image_paths'] = task_data.get('image_paths', [])
+        processed_json['taskId'] = task_id
         
-        r.lpush('validation_queue', json.dumps(result_data))
-        log.info(f"Завдання {task_id} оброблено, відправлено на валідацію.")
+        r.lpush('image_processing_queue', json.dumps(processed_json))
+        log.info(f"Завдання {task_id} оброблено, відправлено на аналіз зображення.")
+        
     except Exception as e:
         log.error(f"Помилка в Ядрі 1: {e}")
